@@ -112,3 +112,4 @@ trading_app/
 - Persist worker/job history in Redis/Postgres.
 - Add websocket-based progress streaming to UI.
 
+# trading_app
