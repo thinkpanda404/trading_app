@@ -1,0 +1,76 @@
+graph TB
+    subgraph "Client Layer"
+        UI[Streamlit Dashboard<br/>Port 8501]
+        CLIENT[Python Client Script<br/>Optional]
+    end
+    
+    subgraph "Master Node"
+        STREAMLIT[Streamlit App<br/>master/app.py<br/>Global Markets UI]
+        API[FastAPI Master API<br/>Port 8000<br/>master/api.py]
+        ORCH[Orchestrator<br/>master/orchestrator.py]
+        REG[Worker Registry<br/>master/registry.py]
+        MARKETS[Market Data<br/>common/markets.py<br/>NYSE, Asia, Commodities]
+    end
+    
+    subgraph "Worker Node 1"
+        W1_API[Worker API<br/>Port 9001<br/>worker/service.py]
+        W1_FETCH[Fetch Module<br/>ThreadPoolExecutor<br/>worker/fetch.py]
+        W1_ANALYTICS[Analytics Module<br/>ProcessPoolExecutor<br/>worker/analytics.py]
+    end
+    
+    subgraph "Worker Node 2"
+        W2_API[Worker API<br/>Port 9002<br/>worker/service.py]
+        W2_FETCH[Fetch Module<br/>ThreadPoolExecutor<br/>worker/fetch.py]
+        W2_ANALYTICS[Analytics Module<br/>ProcessPoolExecutor<br/>worker/analytics.py]
+    end
+    
+    subgraph "Worker Node N"
+        WN_API[Worker API<br/>Port 900N<br/>worker/service.py]
+        WN_FETCH[Fetch Module<br/>ThreadPoolExecutor<br/>worker/fetch.py]
+        WN_ANALYTICS[Analytics Module<br/>ProcessPoolExecutor<br/>worker/analytics.py]
+    end
+    
+    subgraph "External APIs"
+        YAHOO[Yahoo Finance API<br/>NYSE, NASDAQ, International<br/>Commodities, Indices]
+        FRED[FRED API<br/>Macroeconomic Data]
+    end
+    
+    UI --> STREAMLIT
+    CLIENT --> API
+    STREAMLIT --> MARKETS
+    STREAMLIT --> API
+    API --> ORCH
+    ORCH --> REG
+    REG -->|Round-Robin| W1_API
+    REG -->|Round-Robin| W2_API
+    REG -->|Round-Robin| WN_API
+    
+    W1_API -->|Async Task Dispatch| W1_FETCH
+    W1_API -->|Async Task Dispatch| W1_ANALYTICS
+    W2_API -->|Async Task Dispatch| W2_FETCH
+    W2_API -->|Async Task Dispatch| W2_ANALYTICS
+    WN_API -->|Async Task Dispatch| WN_FETCH
+    WN_API -->|Async Task Dispatch| WN_ANALYTICS
+    
+    W1_FETCH -->|Parallel HTTP| YAHOO
+    W1_FETCH -->|Parallel HTTP| FRED
+    W2_FETCH -->|Parallel HTTP| YAHOO
+    W2_FETCH -->|Parallel HTTP| FRED
+    WN_FETCH -->|Parallel HTTP| YAHOO
+    WN_FETCH -->|Parallel HTTP| FRED
+    
+    W1_API -.->|Heartbeat| REG
+    W2_API -.->|Heartbeat| REG
+    WN_API -.->|Heartbeat| REG
+    
+    style UI fill:#667eea
+    style API fill:#00ff88
+    style ORCH fill:#00ff88
+    style REG fill:#00ff88
+    style MARKETS fill:#00ff88
+    style W1_API fill:#ffaa00
+    style W2_API fill:#ffaa00
+    style WN_API fill:#ffaa00
+    style YAHOO fill:#ff4444
+    style FRED fill:#ff4444
+

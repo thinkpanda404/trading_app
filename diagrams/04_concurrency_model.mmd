@@ -1,0 +1,25 @@
+graph TD
+    subgraph "I/O-Bound Operations (Threading)"
+        T1[Fetch AAPL] 
+        T2[Fetch MSFT]
+        T3[Fetch GOOGL]
+        T4[Fetch CPI]
+        T5[Fetch UNRATE]
+    end
+    
+    subgraph "CPU-Bound Operations (Multiprocessing)"
+        P1[Compute AAPL Analytics<br/>RSI, MACD, Bollinger]
+        P2[Compute MSFT Analytics<br/>RSI, MACD, Bollinger]
+        P3[Compute GOOGL Analytics<br/>RSI, MACD, Bollinger]
+    end
+    
+    T1 & T2 & T3 & T4 & T5 -->|Parallel Execution| ThreadPool[ThreadPoolExecutor<br/>Hides Network Latency]
+    P1 & P2 & P3 -->|Parallel Execution| ProcessPool[ProcessPoolExecutor<br/>Utilizes All CPU Cores]
+    
+    ThreadPool --> DataReady[Data Ready]
+    DataReady --> ProcessPool
+    ProcessPool --> Results[Analytics Results]
+    
+    style ThreadPool fill:#00aaff
+    style ProcessPool fill:#ffaa00
+

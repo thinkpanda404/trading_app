@@ -10,10 +10,11 @@ graph TB
     end
     
     subgraph "Master Node"
-        STREAMLIT[Streamlit App<br/>master/app.py]
+        STREAMLIT[Streamlit App<br/>master/app.py<br/>Global Markets UI]
         API[FastAPI Master API<br/>Port 8000<br/>master/api.py]
         ORCH[Orchestrator<br/>master/orchestrator.py]
         REG[Worker Registry<br/>master/registry.py]
+        MARKETS[Market Data<br/>common/markets.py<br/>NYSE, Asia, Commodities]
     end
     
     subgraph "Worker Node 1"
@@ -35,12 +36,13 @@ graph TB
     end
     
     subgraph "External APIs"
-        YAHOO[Yahoo Finance API]
+        YAHOO[Yahoo Finance API<br/>NYSE, NASDAQ, International<br/>Commodities, Indices]
         FRED[FRED API<br/>Macroeconomic Data]
     end
     
     UI --> STREAMLIT
     CLIENT --> API
+    STREAMLIT --> MARKETS
     STREAMLIT --> API
     API --> ORCH
     ORCH --> REG
@@ -70,6 +72,7 @@ graph TB
     style API fill:#00ff88
     style ORCH fill:#00ff88
     style REG fill:#00ff88
+    style MARKETS fill:#00ff88
     style W1_API fill:#ffaa00
     style W2_API fill:#ffaa00
     style WN_API fill:#ffaa00
@@ -259,9 +262,34 @@ graph TB
         │  ┌──────────┐  ┌──────────┐  │
         │  │  Yahoo   │  │   FRED   │  │
         │  │ Finance  │  │   API    │  │
+        │  │NYSE/Asia │  │  Macro   │  │
+        │  │Commodities│  │  Data    │  │
         │  └──────────┘  └──────────┘  │
         └───────────────────────────────┘
 ```
+
+## Data Sources
+
+### Stock Markets
+- **NYSE**: 100+ major stocks (AAPL, MSFT, JPM, etc.)
+- **NASDAQ**: Major tech and growth stocks
+- **International Markets**:
+  - **Japan**: Nikkei 225 (^N225), Toyota (7203.T), Sony (6758.T), SoftBank
+  - **China**: Shanghai (000001.SS), Shenzhen (399001.SZ), major Chinese stocks
+  - **South Korea**: KOSPI (^KS11), Samsung (005930.KS), SK Hynix
+  - **Taiwan**: TSMC (2330.TW), Hon Hai (2317.TW)
+  - **Hong Kong**: Hang Seng (^HSI), Tencent (0700.HK), Alibaba (9988.HK)
+- **Europe**: UK (FTSE), Germany (DAX), France (CAC 40)
+
+### Commodities
+- **Precious Metals**: Gold (GC=F), Silver (SI=F), Platinum, Palladium
+- **Energy**: Crude Oil (CL=F), Brent (BZ=F), Natural Gas (NG=F)
+- **Industrial Metals**: Copper (HG=F), Aluminum, Zinc, Nickel
+- **Agriculture**: Corn (ZC=F), Wheat, Soybeans, Sugar, Coffee, Cotton
+- **Materials**: Lithium (LIT ETF), Rare Earth (REMX ETF)
+
+### Macroeconomic Data
+- **FRED API**: CPI, Unemployment Rate, Federal Funds Rate, GDP, and more
 
 ## Key Design Patterns
 
@@ -271,6 +299,7 @@ graph TB
 4. **Process Pool Pattern**: Parallel CPU-bound computations
 5. **Async/Await Pattern**: Non-blocking task execution
 6. **Registry Pattern**: Dynamic worker discovery and health monitoring
+7. **Market Data Abstraction**: Centralized market definitions (`common/markets.py`)
 
 ## Scalability Features
 
@@ -279,4 +308,5 @@ graph TB
 - **Load Distribution**: Automatic task routing to available workers
 - **Fault Tolerance**: Failed workers are removed from registry
 - **Resource Utilization**: Threading + Multiprocessing maximize hardware usage
+- **Global Market Support**: Handles 100+ tickers across multiple markets simultaneously
 

@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant User
+    participant Streamlit
+    participant Master API
+    participant Orchestrator
+    participant Worker1
+    participant Worker2
+    participant External APIs
+    
+    User->>Streamlit: Submit Job (Tickers, Macros, Analytics)
+    Streamlit->>Master API: POST /api/jobs
+    Master API->>Orchestrator: submit_job()
+    
+    Orchestrator->>Worker1: POST /execute (fetch_stocks)
+    Worker1->>External APIs: Parallel HTTP Requests (ThreadPool)
+    External APIs-->>Worker1: Stock Data
+    Worker1-->>Orchestrator: TaskResult (stocks)
+    
+    Orchestrator->>Worker2: POST /execute (fetch_macros)
+    Worker2->>External APIs: Parallel HTTP Requests (ThreadPool)
+    External APIs-->>Worker2: Macro Data
+    Worker2-->>Orchestrator: TaskResult (macros)
+    
+    Orchestrator->>Worker1: POST /execute (compute_analytics)
+    Worker1->>Worker1: ProcessPoolExecutor (RSI, MACD, etc.)
+    Worker1-->>Orchestrator: TaskResult (analytics)
+    
+    Orchestrator->>Master API: AggregatedResult
+    Master API-->>Streamlit: JSON Response
+    Streamlit-->>User: Visualizations + Worker Journal
+

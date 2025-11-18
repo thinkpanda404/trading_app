@@ -1,0 +1,27 @@
+graph LR
+    subgraph "Master Node Components"
+        A1[Streamlit UI] --> A2[FastAPI Endpoints]
+        A2 --> A3[Orchestrator]
+        A3 --> A4[Task Dispatcher]
+        A4 --> A5[Worker Registry]
+        A5 --> A6[Load Balancer<br/>Round-Robin]
+    end
+    
+    subgraph "Worker Node Components"
+        B1[FastAPI Worker Service] --> B2[Task Executor]
+        B2 --> B3[ThreadPoolExecutor<br/>I/O-Bound]
+        B2 --> B4[ProcessPoolExecutor<br/>CPU-Bound]
+        B3 --> B5[Data Fetching<br/>Yahoo/FRED]
+        B4 --> B6[Analytics Engine<br/>RSI/MACD/etc]
+    end
+    
+    A6 -->|HTTP POST| B1
+    B1 -->|TaskResult| A3
+    B1 -.->|Heartbeat| A5
+    
+    style A1 fill:#667eea
+    style A3 fill:#00ff88
+    style A5 fill:#00ff88
+    style B3 fill:#00aaff
+    style B4 fill:#ffaa00
+

@@ -17,6 +17,14 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from common.config import get_settings
+from common.markets import (
+    MARKET_CATEGORIES,
+    ALL_NYSE,
+    ALL_EAST_ASIA,
+    ALL_COMMODITIES,
+    get_market_tickers,
+    get_all_tickers,
+)
 from common.serializers import records_to_frame
 
 settings = get_settings()
@@ -82,6 +90,38 @@ with st.sidebar:
                 }
                 st.rerun()
         
+        preset_col3, preset_col4 = st.columns(2)
+        with preset_col3:
+            if st.button("🌏 East Asia Markets", use_container_width=True):
+                st.session_state["preset"] = {
+                    "tickers": ["^N225", "7203.T", "005930.KS", "2330.TW", "0700.HK", "600519.SS"],
+                    "macros": ["CPIAUCSL"],
+                    "start": date.today() - timedelta(days=365),
+                    "end": date.today(),
+                    "analytics": ["returns", "moving_average", "volatility", "rsi", "macd", "bollinger", "correlation"],
+                }
+                st.rerun()
+        with preset_col4:
+            if st.button("💰 Commodities", use_container_width=True):
+                st.session_state["preset"] = {
+                    "tickers": ["GC=F", "SI=F", "CL=F", "NG=F", "HG=F", "ZC=F"],
+                    "macros": ["CPIAUCSL"],
+                    "start": date.today() - timedelta(days=365),
+                    "end": date.today(),
+                    "analytics": ["returns", "moving_average", "volatility", "rsi", "macd", "bollinger", "correlation"],
+                }
+                st.rerun()
+        
+        if st.button("🌍 Global Markets Comparison", use_container_width=True):
+            st.session_state["preset"] = {
+                "tickers": ["AAPL", "^N225", "005930.KS", "2330.TW", "GC=F", "CL=F"],
+                "macros": ["CPIAUCSL", "UNRATE"],
+                "start": date.today() - timedelta(days=730),
+                "end": date.today(),
+                "analytics": ["returns", "moving_average", "volatility", "rsi", "macd", "bollinger", "volume", "correlation"],
+            }
+            st.rerun()
+        
         if st.button("Full Analysis", use_container_width=True):
             st.session_state["preset"] = {
                 "tickers": ["AAPL", "MSFT", "GOOGL", "AMZN"],
@@ -92,10 +132,43 @@ with st.sidebar:
             }
             st.rerun()
         
+        st.divider()
+        st.subheader("🌐 Market Selection")
+        market_category = st.selectbox(
+            "Select Market Category",
+            ["Custom"] + list(MARKET_CATEGORIES.keys()),
+            help="Choose a market category to load tickers, or select Custom to enter manually"
+        )
+        
+        if market_category != "Custom":
+            category_tickers = get_market_tickers(market_category)
+            st.info(f"Found {len(category_tickers)} tickers in {market_category}")
+            if st.button(f"Load {market_category} Tickers", use_container_width=True):
+                st.session_state["market_tickers"] = category_tickers
+                st.rerun()
+        
         # Apply preset if set
         preset = st.session_state.get("preset")
+        market_tickers = st.session_state.get("market_tickers", [])
+        
+        # Build ticker options
+        all_available_tickers = list(set(get_all_tickers() + settings.default_tickers))
+        
         if preset:
-            tickers = st.multiselect("Stock Tickers", settings.default_tickers, default=preset["tickers"], key="preset_tickers")
+            default_tickers = preset["tickers"]
+        elif market_tickers:
+            default_tickers = market_tickers[:10]  # Limit to first 10 for UI
+        else:
+            default_tickers = settings.default_tickers[:2]
+        
+        if preset:
+            tickers = st.multiselect(
+                "Stock Tickers / Commodities / Indices", 
+                all_available_tickers, 
+                default=preset["tickers"], 
+                key="preset_tickers",
+                help="Select stocks, commodities (e.g., GC=F for Gold), or market indices (e.g., ^N225 for Nikkei)"
+            )
             macros = st.multiselect("Macro Series (FRED)", settings.default_macros, default=preset["macros"], key="preset_macros")
             start = st.date_input("Start Date", preset["start"], key="preset_start")
             end = st.date_input("End Date", preset["end"], key="preset_end")
@@ -109,7 +182,12 @@ with st.sidebar:
                 st.session_state["preset"] = None
                 st.rerun()
         else:
-            tickers = st.multiselect("Stock Tickers", settings.default_tickers, default=settings.default_tickers[:2])
+            tickers = st.multiselect(
+                "Stock Tickers / Commodities / Indices", 
+                all_available_tickers, 
+                default=default_tickers,
+                help="Select stocks, commodities (e.g., GC=F for Gold), or market indices (e.g., ^N225 for Nikkei)"
+            )
             macros = st.multiselect("Macro Series (FRED)", settings.default_macros, default=settings.default_macros[:1])
             start = st.date_input("Start Date", default_start)
             end = st.date_input("End Date", default_end)
@@ -325,6 +403,174 @@ def create_candlestick_chart(frame: pd.DataFrame, ticker: str, metrics: Dict) ->
     return fig
 
 
+def create_market_comparison_chart(stocks: Dict[str, List[Dict]], normalize: bool = True) -> go.Figure:
+    """Create normalized comparison chart for multiple markets/assets"""
+    fig = go.Figure()
+    
+    colors = ["#00ff88", "#ffaa00", "#00aaff", "#ff4444", "#ff00ff", "#00ffff", "#ffff00", "#ff8800"]
+    
+    for idx, (ticker, records) in enumerate(stocks.items()):
+        frame = records_to_frame(records)
+        if frame.empty or "Close" not in frame.columns:
+            continue
+        
+        close = frame["Close"]
+        if normalize:
+            # Normalize to percentage change from first value
+            first_price = close.iloc[0]
+            normalized = ((close / first_price) - 1) * 100
+            y_data = normalized
+            y_label = "Return %"
+        else:
+            y_data = close
+            y_label = "Price"
+        
+        color = colors[idx % len(colors)]
+        fig.add_trace(
+            go.Scatter(
+                x=frame.index,
+                y=y_data,
+                mode="lines",
+                name=ticker,
+                line=dict(color=color, width=2),
+                hovertemplate=f"<b>{ticker}</b><br>Date: %{{x}}<br>{y_label}: %{{y:.2f}}<extra></extra>",
+            )
+        )
+    
+    fig.update_layout(
+        template="plotly_dark",
+        height=600,
+        title="Market Comparison" + (" (Normalized)" if normalize else ""),
+        xaxis_title="Date",
+        yaxis_title=y_label,
+        hovermode="x unified",
+        plot_bgcolor="#0e1117",
+        paper_bgcolor="#0e1117",
+        font=dict(color="#ffffff", family="Arial"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    
+    return fig
+
+
+def create_performance_heatmap(per_ticker: Dict[str, Dict]) -> go.Figure:
+    """Create heatmap comparing performance metrics across markets"""
+    metrics_to_show = ["price_change_pct", "volatility_annual", "rsi", "current_price"]
+    
+    data = []
+    tickers = []
+    metric_names = []
+    
+    for ticker, metrics in per_ticker.items():
+        tickers.append(ticker)
+        row = []
+        for metric in metrics_to_show:
+            value = metrics.get(metric, 0)
+            if metric == "current_price":
+                # Normalize prices for better visualization
+                value = value / 1000 if value > 1000 else value / 100 if value > 100 else value
+            row.append(value)
+        data.append(row)
+    
+    metric_names = [m.replace("_", " ").title() for m in metrics_to_show]
+    
+    if not data:
+        return None
+    
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=data,
+            x=metric_names,
+            y=tickers,
+            colorscale="RdYlGn",
+            zmid=0,
+            text=[[f"{val:.2f}" for val in row] for row in data],
+            texttemplate="%{text}",
+            textfont={"size": 10},
+        )
+    )
+    
+    fig.update_layout(
+        template="plotly_dark",
+        height=max(400, len(tickers) * 40),
+        title="Performance Metrics Heatmap",
+        plot_bgcolor="#0e1117",
+        paper_bgcolor="#0e1117",
+    )
+    
+    return fig
+
+
+def create_geographic_market_chart(stocks: Dict[str, List[Dict]], per_ticker: Dict[str, Dict]) -> go.Figure:
+    """Create geographic market performance chart"""
+    # Categorize tickers by region
+    regions = {
+        "US": [],
+        "Japan": [],
+        "China": [],
+        "South Korea": [],
+        "Taiwan": [],
+        "Hong Kong": [],
+        "Commodities": [],
+    }
+    
+    for ticker in stocks.keys():
+        if any(x in ticker for x in [".T", "^N225"]):
+            regions["Japan"].append(ticker)
+        elif any(x in ticker for x in [".SS", ".SZ"]):
+            regions["China"].append(ticker)
+        elif ".KS" in ticker or "^KS11" in ticker:
+            regions["South Korea"].append(ticker)
+        elif ".TW" in ticker or "^TWII" in ticker:
+            regions["Taiwan"].append(ticker)
+        elif ".HK" in ticker or "^HSI" in ticker:
+            regions["Hong Kong"].append(ticker)
+        elif "=F" in ticker or ticker in ["GLD", "SLV", "USO"]:
+            regions["Commodities"].append(ticker)
+        else:
+            regions["US"].append(ticker)
+    
+    # Calculate average returns by region
+    region_returns = {}
+    for region, tickers_list in regions.items():
+        if not tickers_list:
+            continue
+        returns = []
+        for ticker in tickers_list:
+            if ticker in per_ticker:
+                ret = per_ticker[ticker].get("price_change_pct", 0)
+                returns.append(ret)
+        if returns:
+            region_returns[region] = sum(returns) / len(returns)
+    
+    if not region_returns:
+        return None
+    
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=list(region_returns.keys()),
+                y=list(region_returns.values()),
+                marker_color=["#00ff88" if v >= 0 else "#ff4444" for v in region_returns.values()],
+                text=[f"{v:.2f}%" for v in region_returns.values()],
+                textposition="auto",
+            )
+        ]
+    )
+    
+    fig.update_layout(
+        template="plotly_dark",
+        height=400,
+        title="Average Returns by Region/Market",
+        xaxis_title="Region/Market",
+        yaxis_title="Average Return %",
+        plot_bgcolor="#0e1117",
+        paper_bgcolor="#0e1117",
+    )
+    
+    return fig
+
+
 def render_visualizations():
     render_worker_status(workers)
     st.divider()
@@ -338,6 +584,33 @@ def render_visualizations():
     macros_data = result.get("macros", {})
     analytics_result = result.get("analytics", {})
     per_ticker = analytics_result.get("per_ticker", {})
+    
+    # Market Comparison Visualizations
+    if len(stocks) > 1:
+        st.subheader("🌍 Market Comparison")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            normalize = st.checkbox("Normalize to % Return", value=True, key="normalize_comp")
+        
+        comparison_fig = create_market_comparison_chart(stocks, normalize=normalize)
+        if comparison_fig:
+            st.plotly_chart(comparison_fig, use_container_width=True)
+        
+        # Performance Heatmap
+        if per_ticker:
+            st.subheader("📊 Performance Metrics Heatmap")
+            heatmap_fig = create_performance_heatmap(per_ticker)
+            if heatmap_fig:
+                st.plotly_chart(heatmap_fig, use_container_width=True)
+            
+            # Geographic Market Chart
+            geo_fig = create_geographic_market_chart(stocks, per_ticker)
+            if geo_fig:
+                st.subheader("🗺️ Regional Performance")
+                st.plotly_chart(geo_fig, use_container_width=True)
+        
+        st.divider()
     
     # Stock visualizations
     if stocks:

@@ -2,6 +2,13 @@
 
 End-to-end demo showcasing a Streamlit dashboard orchestrating distributed worker nodes that fetch financial/macro data concurrently and run CPU-bound analytics in parallel.
 
+### 🌍 Global Markets Support
+- **NYSE & NASDAQ**: 100+ major US stocks
+- **East Asian Markets**: Japan, China, South Korea, Taiwan, Hong Kong
+- **European Markets**: UK, Germany, France
+- **Commodities**: Precious metals, energy, industrial metals, agriculture, materials
+- **Market Comparison**: Normalized performance charts, regional analysis, correlation matrices
+
 📊 **[View Architecture Diagram](ARCHITECTURE.md)** - Detailed system architecture and data flow diagrams
 
 ### Prerequisites
@@ -40,7 +47,9 @@ You'll run three processes: worker(s), master API, and Streamlit UI.
    ```
    - Local URL: http://localhost:8501  
    - Network URL: http://YOUR_IP:8501 (replace YOUR_IP with your machine's IP address)
-   - Configure tickers, date ranges, macro series, and analytics settings. Submit jobs to see worker attribution, merged data, and charts.
+   - Configure tickers (US stocks, international markets, commodities), date ranges, macro series, and analytics settings. Submit jobs to see worker attribution, merged data, and charts.
+   - **Quick Presets**: Use presets for "Tech Stocks", "East Asia Markets", "Commodities", or "Global Markets Comparison"
+   - **Market Selection**: Load entire market categories (NYSE Major, East Asia - Japan, etc.) from the dropdown
 
 ### Network Deployment (For Class Access)
 
@@ -89,6 +98,7 @@ trading_app/
 ├── common/
 │   ├── config.py           # Shared settings/env handling
 │   ├── logger.py           # Logging helpers
+│   ├── markets.py          # Global market & commodity definitions
 │   ├── models.py           # Pydantic schemas for tasks/results
 │   └── serializers.py      # Helpers for pandas <-> JSON payloads
 └── scripts/

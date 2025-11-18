@@ -1,0 +1,36 @@
+graph TB
+    subgraph "Machine 1: Master"
+        M1[Master API<br/>0.0.0.0:8000]
+        M2[Streamlit UI<br/>0.0.0.0:8501]
+    end
+    
+    subgraph "Machine 2: Worker 1"
+        W1[Worker Service<br/>0.0.0.0:9001]
+        W1 -->|MASTER_URL| M1
+    end
+    
+    subgraph "Machine 3: Worker 2"
+        W2[Worker Service<br/>0.0.0.0:9002]
+        W2 -->|MASTER_URL| M1
+    end
+    
+    subgraph "Machine 4: Worker 3 (Dynamic)"
+        W3[Worker Service<br/>0.0.0.0:9003]
+        W3 -.->|Auto-Register| M1
+    end
+    
+    M2 -->|HTTP Requests| M1
+    M1 -->|Task Dispatch| W1
+    M1 -->|Task Dispatch| W2
+    M1 -->|Task Dispatch| W3
+    
+    W1 -.->|Heartbeat| M1
+    W2 -.->|Heartbeat| M1
+    W3 -.->|Heartbeat| M1
+    
+    style M1 fill:#00ff88
+    style M2 fill:#667eea
+    style W1 fill:#ffaa00
+    style W2 fill:#ffaa00
+    style W3 fill:#ffaa00
+
