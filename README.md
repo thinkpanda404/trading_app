@@ -2,6 +2,8 @@
 
 End-to-end demo showcasing a Streamlit dashboard orchestrating distributed worker nodes that fetch financial/macro data concurrently and run CPU-bound analytics in parallel.
 
+📊 **[View Architecture Diagram](ARCHITECTURE.md)** - Detailed system architecture and data flow diagrams
+
 ### Prerequisites
 - Python 3.11+
 - FRED API key (optional but recommended). Create one at https://fred.stlouisfed.org and export as `FRED_API_KEY`.
